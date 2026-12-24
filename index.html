@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ぽちぽちポイントカード デモ（サンプル）</title>
+<style>
+  :root{--green:#06a84a;--green-d:#047a36;--navy:#15287d;--ink:#1c242c;--gray:#606c76;--bg:#f2f5f3;--line:#d7dee2}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--green);color:#fff;padding:14px 16px;text-align:center}
+  header h1{font-size:19px}
+  header p{font-size:12px;opacity:.92;margin-top:2px}
+  .badge{display:inline-block;background:#fff;color:var(--green-d);font-weight:700;font-size:11px;border-radius:999px;padding:2px 10px;margin-top:6px}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{flex:1;padding:13px 2px;font-size:14px;font-weight:700;background:none;border:none;border-bottom:3px solid transparent;color:var(--gray);cursor:pointer}
+  nav button.on{color:var(--green-d);border-bottom-color:var(--green)}
+  main{max-width:520px;margin:0 auto;padding:16px 14px 48px}
+  .view{display:none}.view.on{display:block}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .store{font-size:13px;color:var(--gray)}
+  .points{font-size:44px;font-weight:800;color:var(--green-d);line-height:1.15}
+  .points small{font-size:17px}
+  .stamps{display:flex;gap:8px;margin:14px 0 6px}
+  .stamp{flex:1;aspect-ratio:1;border:2px dashed #c4cfc9;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;color:#c4cfc9;background:#fafcfa}
+  .stamp.got{border-style:solid;border-color:var(--green);background:var(--green);color:#fff}
+  .qr{width:168px;height:168px;margin:10px auto;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:10px solid #fff;outline:1px solid var(--line)}
+  .qr i{background:#fff}.qr i.b{background:#111}
+  .center{text-align:center}.muted{color:var(--gray);font-size:13px}
+  .btn{display:block;width:100%;padding:15px;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:12px}
+  .btn:disabled{background:#b9c6be;cursor:default}
+  .btn.sub{background:#fff;color:var(--green-d);border:2px solid var(--green)}
+  .reward{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .reward b{font-size:15px}.reward span{color:var(--green-d);font-weight:800}
+  .reward button{padding:9px 16px;border:none;border-radius:9px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}
+  .reward button:disabled{background:#ccd6cf}
+  ul.hist{list-style:none}
+  ul.hist li{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:13px 22px;border-radius:999px;font-size:15px;font-weight:700;transition:.3s;z-index:9;white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .queue-num{font-size:56px;font-weight:800;text-align:center}
+  .opt{border-top:1px solid var(--line);padding:14px 0}
+  .opt:first-child{border-top:none;padding-top:2px}
+  .opt h3{font-size:16px}.opt h3 span{float:right;color:var(--green-d)}
+  .opt p{font-size:13px;color:var(--gray);margin-top:4px;line-height:1.6}
+  footer{text-align:center;color:var(--gray);font-size:12px;padding:0 16px 36px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>ぽちぽちポイントカード</h1>
+  <p>〜いつものLINEでスタンプと予約〜</p>
+  <span class="badge">デモ画面（サンプル店舗：サンプル食堂）</span>
+</header>
+<nav>
+  <button class="on" data-v="customer">お客さま</button>
+  <button data-v="staff">スタッフ</button>
+  <button data-v="reserve">予約</button>
+  <button data-v="options">オプション</button>
+</nav>
+<main>
+  <!-- お客さま -->
+  <section class="view on" id="v-customer">
+    <div class="card">
+      <div class="store">サンプル食堂　ポイントカード</div>
+      <div class="points"><span id="pt">3</span><small> ポイント</small></div>
+      <div class="stamps" id="stamps"></div>
+      <div class="muted">あと<span id="toReward">2</span>ポイントで特典と交換できます（有効期限 2027年3月31日）</div>
+    </div>
+    <div class="card center">
+      <b>スタッフにこのQRを見せてください</b>
+      <div class="qr" id="qr"></div>
+      <div class="muted">QRは60秒ごとに自動更新されます（デモでは固定表示）</div>
+    </div>
+    <div class="card">
+      <b>特典と交換</b>
+      <div class="reward"><div><b>ソフトドリンク1杯</b><br><span>5ポイント</span></div>
+        <button id="ex5" disabled>交換する</button></div>
+      <div class="reward"><div><b>日替わり定食</b><br><span>10ポイント</span></div>
+        <button id="ex10" disabled>交換する</button></div>
+    </div>
+    <div class="card">
+      <b>ポイント履歴</b>
+      <ul class="hist" id="hist"></ul>
+    </div>
+  </section>
+
+  <!-- スタッフ -->
+  <section class="view" id="v-staff">
+    <div class="card center">
+      <b>お客さまのQRを読み取る</b>
+      <p class="muted" style="margin-top:8px">実際の運用では、スタッフのLINEでカメラが起動します。<br>デモでは下のボタンで読み取りを再現します。</p>
+      <button class="btn" id="scanBtn">QRを読み取って1ポイント付与</button>
+      <button class="btn sub" id="resetBtn">デモをリセット（翌日扱いにする）</button>
+      <p class="muted" id="staffMsg" style="margin-top:12px">1日1回まで付与できます（店舗ルールは変更可能）</p>
+    </div>
+    <div class="card">
+      <b>本日の付与・交換（担当スタッフ記録付き）</b>
+      <ul class="hist" id="staffHist"></ul>
+    </div>
+    <div class="card">
+      <b>予約申込の新着</b>
+      <ul class="hist" id="resvList"><li><span class="muted">まだ申込はありません。「予約」タブから申し込むとここに表示されます。</span></li></ul>
+    </div>
+  </section>
+
+  <!-- 予約 -->
+  <section class="view" id="v-reserve">
+    <div class="card">
+      <b>予約申込フォーム</b>
+      <p class="muted" style="margin-top:6px">申込時点では予約確定ではありません。お店からの連絡で確定となります。</p>
+      <label>お名前</label><input id="rName" placeholder="山田 太郎">
+      <label>電話番号</label><input id="rTel" inputmode="tel" placeholder="090-0000-0000">
+      <label>希望日</label><input id="rDate" type="date">
+      <label>希望時間</label>
+      <select id="rTime"><option>11:30</option><option>12:00</option><option>18:00</option><option>19:00</option></select>
+      <label>人数</label>
+      <select id="rNum"><option>2名</option><option>3名</option><option>4名</option><option>5名以上</option></select>
+      <button class="btn" id="resvBtn">申し込む</button>
+      <p class="muted center" id="resvMsg" style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <!-- オプション -->
+  <section class="view" id="v-options">
+    <div class="card center">
+      <b>順番待ち（オプション +1,000円/月）</b>
+      <div class="queue-num" id="qNum">—</div>
+      <p class="muted" id="qMsg">受付すると番号が発行され、順番が近づいたらLINEでお知らせします。</p>
+      <button class="btn" id="qBtn">順番待ちに受付する</button>
+      <button class="btn sub" id="qAdv" disabled>（お店側）次のお客さまを呼ぶ</button>
+    </div>
+    <div class="card">
+      <b>その他のオプション</b>
+      <div class="opt"><h3>会員ランク <span>+500円/月</span></h3><p>来店回数・累計ポイントでランク分け。特典クーポンで常連さんを優遇。</p></div>
+      <div class="opt"><h3>金額連動ポイント <span>+500円/月</span></h3><p>「100円で1ポイント」など会計金額に応じた付与。スタッフ入力で運用可能。</p></div>
+      <div class="opt"><h3>顧客分析 <span>+500円/月</span></h3><p>来店回数・リピート率・休眠客を集計。CSV出力も可能。</p></div>
+      <div class="opt"><h3>自動・セグメント配信 <span>+1,000円/月</span></h3><p>「30日来ていない」「期限が近い」など条件で絞ってLINE配信。</p></div>
+      <div class="opt"><h3>モバイルオーダー <span>+2,000円/月</span></h3><p>LINEから事前注文（支払いは店頭）。事前決済は個別見積。</p></div>
+      <div class="opt"><h3>全部入りパック <span>+2,000円/月</span></h3><p>上記6機能すべて込み（POS連携・事前決済を除く）。POS・スマレジ連携は個別見積。</p></div>
+    </div>
+  </section>
+</main>
+<footer>これはデモ画面です。表示はすべてサンプルで、実際の店舗・ポイントとは関係ありません。<br>ぽちぽちポイントカード（仮称）</footer>
+<div class="toast" id="toast"></div>
+<script>
+let pt = 3, grantedToday = false, resvNo = 100;
+const hist = [
+  {d:"12月20日", t:"来店ポイント", v:"+1"},
+  {d:"12月13日", t:"来店ポイント", v:"+1"},
+  {d:"12月6日", t:"来店ポイント", v:"+1"},
+];
+const $ = id => document.getElementById(id);
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2400); }
+function render(){
+  $("pt").textContent = pt;
+  $("toReward").textContent = Math.max(0, 5 - pt);
+  const st = $("stamps"); st.innerHTML = "";
+  for(let i=0;i<5;i++){ const s=document.createElement("div"); s.className="stamp"+(i<Math.min(pt,5)?" got":""); s.textContent=i<Math.min(pt,5)?"★":""; st.appendChild(s); }
+  $("ex5").disabled = pt < 5; $("ex10").disabled = pt < 10;
+  $("hist").innerHTML = hist.map(h=>`<li><span>${h.d}　${h.t}</span><b>${h.v}</b></li>`).join("");
+  $("staffHist").innerHTML = hist.map(h=>`<li><span>${h.d}　${h.t}</span><span class="muted">担当：スタッフA</span><b>${h.v}</b></li>`).join("");
+  $("scanBtn").disabled = grantedToday;
+  $("scanBtn").textContent = grantedToday ? "本日は付与済みです" : "QRを読み取って1ポイント付与";
+}
+// QR風パターン
+(function(){ const q=$("qr"); let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){ const i=document.createElement("i");
+    const corner=(x<3&&y<3)||(x>5&&y<3)||(x<3&&y>5);
+    if(corner ? (x%3!==1||y%3!==1) && !(x%3===1&&y%3===1) || (x%3===1&&y%3===1) : rnd()>.52) i.className="b";
+    q.appendChild(i);} })();
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  $("v-"+b.dataset.v).classList.add("on"); window.scrollTo(0,0);
+});
+$("scanBtn").onclick=()=>{ if(grantedToday) return; grantedToday=true; pt++;
+  hist.unshift({d:"本日",t:"来店ポイント",v:"+1"}); render();
+  $("staffMsg").textContent="付与しました。お客さま画面のポイントが増えています。";
+  toast("1ポイント付与しました"); };
+$("resetBtn").onclick=()=>{ grantedToday=false; render();
+  $("staffMsg").textContent="翌日扱いにしました。もう一度付与できます。"; toast("リセットしました"); };
+function exchange(cost,name){ if(pt<cost) return; pt-=cost;
+  hist.unshift({d:"本日",t:name+"と交換",v:"-"+cost}); render(); toast(name+"と交換しました"); }
+$("ex5").onclick=()=>exchange(5,"ソフトドリンク1杯");
+$("ex10").onclick=()=>exchange(10,"日替わり定食");
+$("resvBtn").onclick=()=>{
+  const name=$("rName").value.trim(), date=$("rDate").value;
+  if(!name||!date){ toast("お名前と希望日を入力してください"); return; }
+  resvNo++;
+  $("resvMsg").innerHTML=`申込を受け付けました（受付番号 ${resvNo}）。<br>お店からの連絡で予約確定となります。`;
+  const li=document.createElement("li");
+  li.innerHTML=`<span>受付${resvNo}　${name} 様　${date} ${$("rTime").value}　${$("rNum").value}</span><b>新着</b>`;
+  const list=$("resvList"); if(list.querySelector(".muted")) list.innerHTML="";
+  list.prepend(li); toast("予約申込を受け付けました");
+};
+// 順番待ち
+let myQ=null, ahead=0;
+$("qBtn").onclick=()=>{ if(myQ) return; myQ=12; ahead=3;
+  $("qNum").textContent=myQ+" 番";
+  $("qMsg").textContent="あと3組です。順番が近づいたらLINEでお知らせします。";
+  $("qBtn").disabled=true; $("qBtn").textContent="受付済み"; $("qAdv").disabled=false;
+  toast("受付番号12番を発行しました"); };
+$("qAdv").onclick=()=>{ if(!myQ) return; ahead--;
+  if(ahead>0){ $("qMsg").textContent="あと"+ahead+"組です。"; toast("あと"+ahead+"組です"); }
+  else{ $("qMsg").textContent="お呼び出しです。店頭へお越しください。"; $("qAdv").disabled=true; toast("お呼び出しです"); } };
+render();
+</script>
+</body>
+</html>
